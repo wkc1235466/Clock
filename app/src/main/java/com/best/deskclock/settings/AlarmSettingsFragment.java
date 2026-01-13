@@ -243,12 +243,12 @@ public class AlarmSettingsFragment extends ScreenFragment
 
         mAlarmRingtonePref.setSummary(DataModel.getDataModel().getAlarmRingtoneTitle());
 
-        if (RingtoneUtils.hasBluetoothDeviceConnected(requireContext(), mPrefs)) {
-            mAlarmVolumePref.setTitle(R.string.disconnect_bluetooth_device_title);
-            mBluetoothVolumePref.setTitle(R.string.bluetooth_volume_title);
+        if (RingtoneUtils.hasExternalAudioDeviceConnected(requireContext(), mPrefs)) {
+            mAlarmVolumePref.setTitle(R.string.disconnect_audio_device_title);
+            mBluetoothVolumePref.setTitle(R.string.audio_device_volume_title);
         } else {
             mAlarmVolumePref.setTitle(R.string.alarm_volume_title);
-            mBluetoothVolumePref.setTitle(R.string.connect_bluetooth_device_title);
+            mBluetoothVolumePref.setTitle(R.string.connect_audio_device_title);
         }
 
         if (mAudioDeviceCallback == null) {
@@ -602,7 +602,7 @@ public class AlarmSettingsFragment extends ScreenFragment
 
         mAlarmVolumePref.setVisible(!SettingsDAO.isPerAlarmVolumeEnabled(mPrefs));
         if (mAlarmVolumePref.isVisible()) {
-            mAlarmVolumePref.setEnabled(!RingtoneUtils.hasBluetoothDeviceConnected(requireContext(), mPrefs));
+            mAlarmVolumePref.setEnabled(!RingtoneUtils.hasExternalAudioDeviceConnected(requireContext(), mPrefs));
         }
 
         mEnablePerAlarmVolumeCrescendoDurationPref.setOnPreferenceChangeListener(this);
@@ -640,7 +640,7 @@ public class AlarmSettingsFragment extends ScreenFragment
                 && SettingsDAO.isAutoRoutingToBluetoothDeviceEnabled(mPrefs)
                 && SettingsDAO.shouldUseCustomMediaVolume(mPrefs));
         mBluetoothVolumePref.setEnabled(mBluetoothVolumePref.isVisible()
-                && RingtoneUtils.hasBluetoothDeviceConnected(requireContext(), mPrefs));
+                && RingtoneUtils.hasExternalAudioDeviceConnected(requireContext(), mPrefs));
 
         mAlarmVibrationCategory.setVisible(DeviceUtils.hasVibrator(requireContext()));
 
@@ -774,11 +774,11 @@ public class AlarmSettingsFragment extends ScreenFragment
                 mAlarmVolumePref.stopRingtonePreview();
 
                 for (AudioDeviceInfo device : addedDevices) {
-                    if (RingtoneUtils.isBluetoothDevice(device)) {
+                    if (RingtoneUtils.isExternalAudioDevice(device)) {
                         mAlarmVolumePref.setEnabled(false);
-                        mAlarmVolumePref.setTitle(R.string.disconnect_bluetooth_device_title);
+                        mAlarmVolumePref.setTitle(R.string.disconnect_audio_device_title);
                         mBluetoothVolumePref.setEnabled(true);
-                        mBluetoothVolumePref.setTitle(R.string.bluetooth_volume_title);
+                        mBluetoothVolumePref.setTitle(R.string.audio_device_volume_title);
                     }
                 }
             }
@@ -789,11 +789,11 @@ public class AlarmSettingsFragment extends ScreenFragment
                 mBluetoothVolumePref.stopRingtonePreviewForBluetoothDevices();
 
                 for (AudioDeviceInfo device : removedDevices) {
-                    if (RingtoneUtils.isBluetoothDevice(device)) {
+                    if (RingtoneUtils.isExternalAudioDevice(device)) {
                         mAlarmVolumePref.setEnabled(true);
                         mAlarmVolumePref.setTitle(R.string.alarm_volume_title);
                         mBluetoothVolumePref.setEnabled(false);
-                        mBluetoothVolumePref.setTitle(R.string.connect_bluetooth_device_title);
+                        mBluetoothVolumePref.setTitle(R.string.connect_audio_device_title);
                     }
                 }
             }
@@ -803,7 +803,7 @@ public class AlarmSettingsFragment extends ScreenFragment
     }
 
     private void stopRingtonePreview() {
-        if (RingtoneUtils.hasBluetoothDeviceConnected(requireContext(), mPrefs)) {
+        if (RingtoneUtils.hasExternalAudioDeviceConnected(requireContext(), mPrefs)) {
             mBluetoothVolumePref.stopRingtonePreviewForBluetoothDevices();
         } else {
             mAlarmVolumePref.stopRingtonePreview();

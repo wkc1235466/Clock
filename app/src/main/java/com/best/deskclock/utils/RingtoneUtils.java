@@ -226,9 +226,10 @@ public class RingtoneUtils {
     }
 
     /**
-     * @return {@code true} if a Bluetooth output device is connected. {@code false} otherwise.
+     * @return {@code true} if an external audio output device (Bluetooth or wired headphones) is connected.
+     * {@code false} otherwise.
      */
-    public static boolean hasBluetoothDeviceConnected(Context context, SharedPreferences prefs) {
+    public static boolean hasExternalAudioDeviceConnected(Context context, SharedPreferences prefs) {
         if (!SettingsDAO.isAutoRoutingToBluetoothDeviceEnabled(prefs)) {
             return false;
         }
@@ -237,7 +238,7 @@ public class RingtoneUtils {
 
         AudioDeviceInfo[] devices = audioManager.getDevices(AudioManager.GET_DEVICES_OUTPUTS);
         for (AudioDeviceInfo device : devices) {
-            if (isBluetoothDevice(device)) {
+            if (isExternalAudioDevice(device)) {
                 return true;
             }
         }
@@ -246,12 +247,32 @@ public class RingtoneUtils {
     }
 
     /**
+     * @return {@code true} if a Bluetooth output device is connected. {@code false} otherwise.
+     * @deprecated Use {@link #hasExternalAudioDeviceConnected(Context, SharedPreferences)} instead.
+     */
+    public static boolean hasBluetoothDeviceConnected(Context context, SharedPreferences prefs) {
+        return hasExternalAudioDeviceConnected(context, prefs);
+    }
+
+    /**
+     * @return {@code true} if the device is an external audio output device
+     * (Bluetooth A2DP/SCO or wired headphones/headset). {@code false} otherwise.
+     */
+    public static boolean isExternalAudioDevice(AudioDeviceInfo device) {
+        int type = device.getType();
+        return type == AudioDeviceInfo.TYPE_BLUETOOTH_A2DP
+                || type == AudioDeviceInfo.TYPE_BLUETOOTH_SCO
+                || type == AudioDeviceInfo.TYPE_WIRED_HEADPHONES
+                || type == AudioDeviceInfo.TYPE_WIRED_HEADSET;
+    }
+
+    /**
      * @return {@code true} if the Bluetooth device is of type A2DP or SCO Bluetooth.
      * {@code false} otherwise.
+     * @deprecated Use {@link #isExternalAudioDevice(AudioDeviceInfo)} instead.
      */
     public static boolean isBluetoothDevice(AudioDeviceInfo device) {
-        int type = device.getType();
-        return type == AudioDeviceInfo.TYPE_BLUETOOTH_A2DP || type == AudioDeviceInfo.TYPE_BLUETOOTH_SCO;
+        return isExternalAudioDevice(device);
     }
 
     /**

@@ -926,10 +926,10 @@ public class CustomSeekbarPreference extends SeekBarPreference {
     }
 
     /**
-     * Plays ringtone preview if preference is Bluetooth volume or if there is a Bluetooth device connected.
+     * Plays ringtone preview if preference is Bluetooth volume or if there is an external audio device connected.
      */
     private void startRingtonePreviewForBluetoothDevices() {
-        if (!isBluetoothVolumePreference() || !RingtoneUtils.hasBluetoothDeviceConnected(mContext, mPrefs)) {
+        if (!isBluetoothVolumePreference() || !RingtoneUtils.hasExternalAudioDeviceConnected(mContext, mPrefs)) {
             return;
         }
 

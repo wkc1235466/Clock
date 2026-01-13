@@ -6,6 +6,7 @@ import static androidx.media3.common.Player.REPEAT_MODE_ONE;
 
 import static com.best.deskclock.DeskClockApplication.getDefaultSharedPreferences;
 import static com.best.deskclock.settings.PreferencesKeys.KEY_AUTO_ROUTING_TO_BLUETOOTH_DEVICE;
+import static com.best.deskclock.utils.RingtoneUtils.isExternalAudioDevice;
 import static com.best.deskclock.utils.RingtoneUtils.IN_CALL_VOLUME;
 
 import android.content.Context;
@@ -44,11 +45,12 @@ import com.best.deskclock.utils.SdkUtils;
  *     <li>Optional crescendo playback by gradually increasing volume over a configurable duration.</li>
  *     <li>In-call support with reduced playback volume.</li>
  *     <li>Automatic fallback to a default ringtone in case of failure.</li>
- *     <li>Automatic routing to Bluetooth devices if connected; otherwise to the speaker.</li>
+ *     <li>Automatic routing to external audio devices (Bluetooth or wired headphones) if connected;
+ *         otherwise to the speaker.</li>
  *     <li>Volume control:
  *         <ul>
- *             <li>When Bluetooth device is connected, media volume is increased to 70% if too low.</li>
- *             <li>When no Bluetooth device is connected, media volume is muted to isolate the alarm.</li>
+ *             <li>When external audio device is connected, media volume is increased to 70% if too low.</li>
+ *             <li>When no external audio device is connected, media volume is muted to isolate the alarm.</li>
  *             <li>Media volume is always restored to its original state on stop or routing change.</li>
  *         </ul>
  *     </li>
@@ -172,13 +174,13 @@ public final class RingtonePlayer {
      *
      * <p><strong>Key behaviors:</strong></p>
      * <ul>
-     *     <li>If a Bluetooth device is connected:
+     *     <li>If an external audio device (Bluetooth or wired headphones) is connected:
      *         <ul>
-     *             <li>Audio is routed to the Bluetooth device.</li>
+     *             <li>Audio is routed to the external audio device.</li>
      *             <li>Media volume is raised to 70% of the max volume (if lower).</li>
      *         </ul>
      *     </li>
-     *     <li>If no Bluetooth device is connected:
+     *     <li>If no external audio device is connected:
      *         <ul>
      *             <li>Audio is routed to the built-in speaker (if available).</li>
      *             <li>Media volume is temporarily muted (set to 0).</li>
@@ -205,11 +207,11 @@ public final class RingtonePlayer {
         AudioDeviceInfo preferredDevice = null;
 
         if (mIsAutoRoutingToBluetoothDeviceEnabled) {
-            isBluetooth = RingtoneUtils.hasBluetoothDeviceConnected(mContext, mPrefs);
-            preferredDevice = findBluetoothDevice();
+            isBluetooth = RingtoneUtils.hasExternalAudioDeviceConnected(mContext, mPrefs);
+            preferredDevice = findExternalAudioDevice();
         }
 
-        // If a Bluetooth device is connected, set the media volume;
+        // If an external audio device is connected, set the media volume;
         // Otherwise, mute the media volume to so that the alarm can be heard properly
         mOriginalMediaVolume = mAudioManager.getStreamVolume(AudioManager.STREAM_MUSIC);
 
@@ -337,11 +339,11 @@ public final class RingtonePlayer {
 
     /**
      * Registers an {@link AudioDeviceCallback} to monitor audio output device changes,
-     * such as Bluetooth connections or disconnections.
+     * such as external audio device connections or disconnections.
      *
-     * <p>When a Bluetooth device is connected, playback is forced to that device,
-     * and media volume is increased for proper audibility. If the Bluetooth device is
-     * removed, playback is redirected to the built-in speaker, and the media volume is restored.</p>
+     * <p>When an external audio device (Bluetooth or wired headphones) is connected, playback is forced
+     * to that device, and media volume is increased for proper audibility. If the external audio device
+     * is removed, playback is redirected to the built-in speaker, and the media volume is restored.</p>
      */
     private void initAudioDeviceCallback() {
         if (!mIsAutoRoutingToBluetoothDeviceEnabled || mAudioDeviceCallback != null) {
@@ -352,8 +354,8 @@ public final class RingtonePlayer {
             @Override
             public void onAudioDevicesAdded(AudioDeviceInfo[] addedDevices) {
                 for (AudioDeviceInfo device : addedDevices) {
-                    if (RingtoneUtils.isBluetoothDevice(device)) {
-                        LOGGER.v("Bluetooth device connected: forcing playback to it");
+                    if (isExternalAudioDevice(device)) {
+                        LOGGER.v("External audio device connected: forcing playback to it");
                         if (mExoPlayer != null) {
                             mExoPlayer.setPreferredAudioDevice(device);
 
@@ -361,7 +363,7 @@ public final class RingtonePlayer {
 
                             requestAudioFocus(true);
 
-                            // Set the media volume for Bluetooth devices
+                            // Set the media volume for external audio devices
                             if (SettingsDAO.shouldUseCustomMediaVolume(mPrefs) && mAudioManager != null) {
                                 setMediaVolumeForBluetoothDevices(getBluetoothVolumeFromPrefs());
                             }
@@ -373,8 +375,8 @@ public final class RingtonePlayer {
             @Override
             public void onAudioDevicesRemoved(AudioDeviceInfo[] removedDevices) {
                 for (AudioDeviceInfo device : removedDevices) {
-                    if (RingtoneUtils.isBluetoothDevice(device)) {
-                        LOGGER.v("Bluetooth device disconnected: switching back to speaker");
+                    if (isExternalAudioDevice(device)) {
+                        LOGGER.v("External audio device disconnected: switching back to speaker");
                         if (mExoPlayer != null) {
                             AudioDeviceInfo speaker = findSpeakerDevice(mAudioManager);
 
@@ -545,18 +547,18 @@ public final class RingtonePlayer {
     }
 
     /**
-     * Searches for and returns the first connected Bluetooth output device.
+     * Searches for and returns the first connected external audio output device.
      *
      * <p>Iterates through all available output audio devices to find one that matches
-     * known Bluetooth device types (A2DP or SCO).</p>
+     * external audio device types (Bluetooth A2DP/SCO or wired headphones/headset).</p>
      */
-    private AudioDeviceInfo findBluetoothDevice() {
+    private AudioDeviceInfo findExternalAudioDevice() {
         if (!mIsAutoRoutingToBluetoothDeviceEnabled) {
             return null;
         }
 
         for (AudioDeviceInfo device : mAudioManager.getDevices(AudioManager.GET_DEVICES_OUTPUTS)) {
-            if (RingtoneUtils.isBluetoothDevice(device)) {
+            if (isExternalAudioDevice(device)) {
                 return device;
             }
         }
